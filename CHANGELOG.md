@@ -1,3 +1,14 @@
+# v0.5.124 (2026-12-01)
+
+## Features
+- **Gemini Web API**: add an OAuth-section provider that manages one `gemini-web-to-api` Docker container per Google account, with a shared account pool, per-instance start/stop, CPU/RAM/proxy/cookie/rotate-interval editing, logs, cookie tests and orphan cleanup. 9router detects Docker, installs it on Linux, pulls the published image or rebuilds it from a vendored source copy, and binds every container to `127.0.0.1` only.
+- **Gemini Web API**: route `gemini-web-api/<model>` through the account's container over the OpenAI wire format, bypass the 9router outbound proxy for that local call, apply an optional HTTP proxy pool inside the container, and rely on the existing account fallback (round-robin or fill-first) without any model fallback.
+- **Gemini Web API**: read the live model catalog from every running container (union plus cache), add the provider to the live-catalog pages, and expose the existing round-robin/sticky controls on the provider card.
+- **Gemini Web API**: paste the full Cookie header from a `batchexecute?rpcids=` request; the container owns `__Secure-1PSIDTS` refresh through `GEMINI_REFRESH_INTERVAL` (minimum 10 minutes), so 9router does not run a cookie cron.
+
+## Fixes
+- **Gemini Web API**: wait for the container's model catalog after `/health` before marking an instance ready, so the first request is not rejected while the Gemini session is still initializing.
+
 # v0.5.123 (2026-11-22)
 
 ## Features
