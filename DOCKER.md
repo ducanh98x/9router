@@ -185,3 +185,23 @@ GHCR publishing uses the workflow's `GITHUB_TOKEN` with package write permission
 The optional repository variables `ALPINE_MIRROR` and `NPM_REGISTRY` can override the default package mirrors used by the CI Docker build.
 
 Workflow: `.github/workflows/docker-publish.yml`
+
+## Gemini Web API provider (one container per account)
+
+9router can manage one `gemini-web-to-api` container per Google account and route `gemini-web-api/<model>` requests across the account pool.
+
+Requirements:
+
+- 9router runs on the host with access to the Docker CLI and daemon. The container does not need the Docker socket.
+- Linux: the provider card can install Docker with the official script, or use an existing install.
+- macOS/Windows: install Docker Desktop first.
+
+How it works:
+
+- Each instance publishes `127.0.0.1:<port>`. 9router calls that local endpoint directly and never sends the local call through the outbound proxy.
+- Optional proxy: select an HTTP proxy pool. It is passed to the container as `HTTPS_PROXY` / `HTTP_PROXY` / `NO_PROXY`. Relay pools (vercel/cloudflare/deno/netlify) are not supported because the container needs a TCP proxy.
+- Image: `ghcr.io/ntthanh2603/gemini-web-to-api:latest`. 9router pulls only when the image is missing; **Update image** is manual and does not restart running instances.
+- Cookie: paste the full Cookie header from a `gemini.google.com` `batchexecute?rpcids=` request. The container refreshes `__Secure-1PSIDTS` itself using `GEMINI_REFRESH_INTERVAL` (minimum 10 minutes, default 1440). 9router does not run a cookie cron.
+- Rebuild from the vendored fork: `node scripts/build-gemini-web-api-image.mjs`, then set the printed tag on the card and recreate the instances.
+- Smoke test: `node scripts/test-gemini-web-api-smoke.mjs --cookie-file <path> [--proxy <url>]`.
+- No model fallback: a failed request falls back to another account/container; model fallback belongs to combos.

@@ -69,6 +69,12 @@ const DEFAULT_SETTINGS = {
   pxpipeTimeoutMs: 15000,
   // Per-provider user header overrides applied at dispatch: { [providerId]: { headers: {..} } }
   providerOverrides: {},
+  // Gemini Web API (one Docker container per account).
+  geminiWebApi: {
+    image: "ghcr.io/ntthanh2603/gemini-web-to-api:latest",
+    defaultRefreshInterval: 1440,
+    portRange: [41000, 41999],
+  },
 };
 
 async function readRaw() {

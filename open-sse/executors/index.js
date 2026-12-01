@@ -18,6 +18,7 @@ import { GrokCliExecutor } from "./grok-cli.js";
 import { PerplexityWebExecutor } from "./perplexity-web.js";
 import { DeepSeekWebExecutor } from "./deepseek-web.js";
 import { GeminiWebExecutor } from "./gemini-web.js";
+import { GeminiWebApiExecutor } from "./gemini-web-api.js";
 import { MuseWebExecutor } from "./muse-web.js";
 import { VeoAiFreeWebExecutor } from "./veoaifree-web.js";
 import { UcWebExecutor } from "./uc-web.js";
@@ -61,6 +62,7 @@ const executors = {
   "perplexity-web": new PerplexityWebExecutor(),
   "deepseek-web": new DeepSeekWebExecutor(),
   "gemini-web": new GeminiWebExecutor(),
+  "gemini-web-api": new GeminiWebApiExecutor(),
   "muse-web": new MuseWebExecutor(),
   "veoaifree-web": new VeoAiFreeWebExecutor(),
   "veo-free": new VeoAiFreeWebExecutor(), // Alias

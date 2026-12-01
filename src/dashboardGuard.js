@@ -57,6 +57,7 @@ const PROTECTED_API_PATHS = [
   "/api/providers",
   "/api/provider-nodes",
   "/api/proxy-pools",
+  "/api/gemini-web-api",
   "/api/combos",
   "/api/models",
   "/api/usage",

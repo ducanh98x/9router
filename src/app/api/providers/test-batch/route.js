@@ -10,6 +10,9 @@ import {
 import { testSingleConnection } from "../[id]/test/testUtils.js";
 
 function getAuthGroup(providerId, connection = null) {
+  // Gemini Web API is listed under OAuth Providers even though its connection
+  // authType is "cookie" (the Google session lives in the container).
+  if (providerId === "gemini-web-api") return "oauth";
   // Prioritize authType from connection if available
   if (connection?.authType) {
     if (connection.authType === "oauth") {

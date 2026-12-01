@@ -16,6 +16,8 @@ import { resolveZedModels } from "open-sse/shared/zedAuth.js";
 import { resolveClineModels, resolveClinepassModels } from "open-sse/services/clinepassModels.js";
 import { NOUS_MODELS_URL, normalizeNousModels } from "open-sse/services/nous.js";
 import { resolveCommandCodeModels } from "open-sse/services/commandcodeModels.js";
+import { listInstances } from "@/lib/geminiWebApi/instances";
+import { fetchModels as fetchGeminiWebApiModels } from "@/lib/geminiWebApi/health";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import codexProvider from "open-sse/providers/registry/codex.js";
@@ -604,6 +606,45 @@ const PROVIDER_MODELS_CONFIG = {
       }
       const data = await response.json();
       return { models: parseOpenAIStyleModels(data) };
+    }
+  },
+  // One container per account. Union every running instance so the picker shows
+  // the account pool's full catalog; an empty result lets the UI keep the seed.
+  "gemini-web-api": {
+    customResolver: async () => {
+      let warning;
+      try {
+        const listed = await listInstances();
+        const running = listed.instances.filter(
+          (instance) => instance.isActive !== false && instance.container?.state === "running" && instance.baseUrl
+        );
+        if (running.length === 0) {
+          return { models: [], warning: "No running Gemini Web API instance." };
+        }
+
+        const byId = new Map();
+        for (const instance of running) {
+          try {
+            const result = await fetchGeminiWebApiModels(instance.baseUrl);
+            if (!result.ok) {
+              warning = `Instance ${instance.name || instance.id}: ${result.error || `HTTP ${result.status}`}`;
+              continue;
+            }
+            for (const model of result.models) {
+              if (!byId.has(model.id)) byId.set(model.id, { id: model.id, name: model.name });
+            }
+          } catch (error) {
+            warning = `Instance ${instance.name || instance.id}: ${error.message}`;
+          }
+        }
+
+        return {
+          models: [...byId.values()],
+          ...(warning ? { warning } : {}),
+        };
+      } catch (error) {
+        return { models: [], warning: `Failed to list Gemini Web API models: ${error.message}` };
+      }
     }
   }
 };

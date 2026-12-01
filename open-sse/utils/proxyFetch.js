@@ -482,9 +482,12 @@ export async function proxyAwareFetch(url, options = {}, proxyOptions = null) {
     options = { ...options, headers: applyClaudeCliVersion(options.headers) };
   }
   const targetUrl = typeof url === "string" ? url : url.toString();
+  // Local-only transports (e.g. a per-account container on 127.0.0.1) must
+  // never leave through the outbound proxy, even when one is configured.
+  const bypassProxy = proxyOptions?.bypassProxy === true;
 
   // Vercel relay: forward request via relay headers
-  const vercelRelayUrl = normalizeString(proxyOptions?.vercelRelayUrl);
+  const vercelRelayUrl = bypassProxy ? "" : normalizeString(proxyOptions?.vercelRelayUrl);
   if (vercelRelayUrl) {
     const parsed = new URL(targetUrl);
     const baseHeaders = options.headers instanceof Headers
@@ -498,8 +501,8 @@ export async function proxyAwareFetch(url, options = {}, proxyOptions = null) {
     return await rawFetch(vercelRelayUrl, { ...options, headers: relayHeaders });
   }
 
-  const connectionProxyUrl = resolveConnectionProxyUrl(targetUrl, proxyOptions);
-  const envProxyUrl = connectionProxyUrl ? null : normalizeProxyUrl(getEnvProxyUrl(targetUrl));
+  const connectionProxyUrl = bypassProxy ? null : resolveConnectionProxyUrl(targetUrl, proxyOptions);
+  const envProxyUrl = bypassProxy || connectionProxyUrl ? null : normalizeProxyUrl(getEnvProxyUrl(targetUrl));
   const proxyUrl = connectionProxyUrl || envProxyUrl;
   const forceFreshSocket = proxyOptions?.forceFreshSocket === true || options?.forceFreshSocket === true;
 
@@ -573,7 +576,7 @@ export async function proxyAwareFetch(url, options = {}, proxyOptions = null) {
     || proxyOptions?.enabled === true
     || proxyOptions?.connectionProxyEnabled === true
     || !!normalizeString(proxyOptions?.url ?? proxyOptions?.connectionProxyUrl);
-  if (proxyOptions?.strictProxy === true && proxyIntended) {
+  if (!bypassProxy && proxyOptions?.strictProxy === true && proxyIntended) {
     throw new Error("[ProxyFetch] Proxy required but none resolved (strictProxy=true)");
   }
 

@@ -983,6 +983,29 @@ export async function testSingleConnection(id) {
   const connection = await getProviderConnectionById(id);
   if (!connection) return { valid: false, error: "Connection not found", latencyMs: 0, testedAt: new Date().toISOString() };
 
+  // Gemini Web API: the credential lives inside a local container. Health +
+  // /models is the cookie check; never route it through the 9router proxy.
+  if (connection.provider === "gemini-web-api") {
+    const start = Date.now();
+    try {
+      const { testConnection } = await import("@/lib/geminiWebApi/instances");
+      const result = await testConnection(id, { deep: false });
+      return {
+        valid: result.ok,
+        error: result.ok ? null : result.message,
+        latencyMs: Date.now() - start,
+        testedAt: new Date().toISOString(),
+      };
+    } catch (error) {
+      return {
+        valid: false,
+        error: error?.message || "Gemini Web API test failed",
+        latencyMs: Date.now() - start,
+        testedAt: new Date().toISOString(),
+      };
+    }
+  }
+
   const effectiveProxy = await resolveConnectionProxyConfig(connection.providerSpecificData || {});
 
   if (effectiveProxy.connectionProxyEnabled && effectiveProxy.connectionProxyUrl && !effectiveProxy.vercelRelayUrl) {

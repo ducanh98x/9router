@@ -15,6 +15,7 @@ const ICON_ALIASES = {
   "deepseek-web": "deepseek",
   "muse-web": "muse",
   "gemini-web": "gemini",
+  "gemini-web-api": "gemini",
   "chatgpt-web": "openai",
 };
 

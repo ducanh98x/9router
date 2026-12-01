@@ -293,6 +293,9 @@ export default function ProvidersPage() {
   // kiro has no authModes in registry but accepts both (headless uses "api_key").
   const dualAuthTypes = (info, key) => {
     if (key === "kiro") return ["oauth", "apikey", "api_key"];
+    // Gemini Web API stores the Google session as authType "cookie" while the
+    // provider itself lives in the OAuth section.
+    if (key === "gemini-web-api") return ["oauth", "cookie"];
     const modes = info?.authModes;
     // Free-tier and API-key providers default to supporting apikey even when the
     // registry entry omits authModes (e.g. cloudflare-ai, byteplus, ollama,

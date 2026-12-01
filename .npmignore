@@ -13,12 +13,14 @@ worker/
 shared-sse/
 copilot-api/
 CLIProxyAPI/
+vendor/
 
 # Config files
 *.md
 !README.md
 .gitignore
 .env*
+cookie-test.json
 jsconfig.json
 eslint.config.mjs
 postcss.config.mjs

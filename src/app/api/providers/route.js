@@ -85,6 +85,12 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const provider = normalizeProviderId(body.provider);
+    if (provider === "gemini-web-api") {
+      return NextResponse.json(
+        { error: "Gemini Web API instances are created through /api/gemini-web-api/instances (9router manages the Docker container)." },
+        { status: 400 }
+      );
+    }
     const { apiKey, name, displayName, priority, globalPriority, defaultModel, testStatus } = body;
     const proxyConfig = normalizeProxyConfig(body);
     if (proxyConfig.error) {

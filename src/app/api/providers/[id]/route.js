@@ -100,6 +100,25 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
 
+    // Gemini Web API owns a Docker container. Route the provider-list toggle
+    // through the instance module so start/stop happens with isActive, and
+    // refuse partial edits that would leave the container out of sync.
+    if (existing.provider === "gemini-web-api") {
+      const extra = Object.keys(body).filter((key) => key !== "isActive" && key !== "id");
+      if (extra.length > 0) {
+        return NextResponse.json(
+          { error: "Use /api/gemini-web-api/instances/[id] to edit this instance." },
+          { status: 400 }
+        );
+      }
+      if (isActive === undefined) {
+        return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
+      }
+      const { updateInstance } = await import("@/lib/geminiWebApi/instances");
+      const connection = await updateInstance(id, { isActive });
+      return NextResponse.json({ connection });
+    }
+
     const proxyConfig = normalizeProxyConfig(body);
     if (proxyConfig.error) {
       return NextResponse.json({ error: proxyConfig.error }, { status: 400 });
@@ -172,6 +191,16 @@ export async function PUT(request, { params }) {
 export async function DELETE(request, { params }) {
   try {
     const { id } = await params;
+
+    const existing = await getProviderConnectionById(id);
+    if (!existing) {
+      return NextResponse.json({ error: "Connection not found" }, { status: 404 });
+    }
+    if (existing.provider === "gemini-web-api") {
+      const { deleteInstance } = await import("@/lib/geminiWebApi/instances");
+      await deleteInstance(id);
+      return NextResponse.json({ message: "Instance deleted successfully" });
+    }
 
     const deleted = await deleteProviderConnection(id);
     if (!deleted) {
